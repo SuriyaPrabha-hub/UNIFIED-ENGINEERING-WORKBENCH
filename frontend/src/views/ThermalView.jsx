@@ -19,8 +19,10 @@ import {
 } from 'recharts';
 import { api } from '../api/client';
 import LoadingSpinner from '../components/LoadingSpinner';
+import Thermal3DWorkspace from '../components/Thermal3DWorkspace';
 
 export default function ThermalView() {
+  const [workspaceMode, setWorkspaceMode] = useState('3d'); // '3d' (New Multi-Solver) or '1d' (Legacy)
   const [params, setParams] = useState({
     L: 1.0,
     A: 0.0001,
@@ -36,7 +38,7 @@ export default function ThermalView() {
   const [error, setError] = useState(null);
   const [solution, setSolution] = useState(null);
   const [convergenceData, setConvergenceData] = useState(null);
-  const [activeSubTab, setActiveSubTab] = useState('3d_solvers');
+  const [activeSubTab, setActiveSubTab] = useState('solution');
 
   // 3D Multi-Solver Benchmark State
   const [solver3DGeometry, setSolver3DGeometry] = useState('heatsink');
@@ -149,23 +151,54 @@ export default function ThermalView() {
         </div>
 
         <div className="flex items-center space-x-2">
-          <button
-            onClick={handleExportCSV}
-            className="px-3 py-1.5 rounded-[4px] border text-xs font-semibold flex items-center transition-none"
-            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text)' }}
-          >
-            <Download className="w-3.5 h-3.5 mr-1.5" style={{ color: 'var(--muted)' }} /> Export CSV
-          </button>
-          <button
-            onClick={() => { handleSolve(); handleConvergenceStudy(); }}
-            disabled={loading}
-            className="px-3.5 py-1.5 rounded-[4px] text-xs font-semibold text-white flex items-center disabled:opacity-50 transition-none"
-            style={{ backgroundColor: 'var(--accent)', color: '#FFFFFF' }}
-          >
-            <Play className="w-3.5 h-3.5 mr-1.5 fill-current" /> Run FEA Solve
-          </button>
+          <div className="flex rounded-[4px] border overflow-hidden" style={{ borderColor: 'var(--border)' }}>
+            <button
+              onClick={() => setWorkspaceMode('3d')}
+              className="px-3 py-1.5 text-xs font-mono font-semibold"
+              style={{
+                backgroundColor: workspaceMode === '3d' ? 'var(--accent)' : 'var(--card)',
+                color: workspaceMode === '3d' ? '#FFFFFF' : 'var(--text)'
+              }}
+            >
+              3D Multi-Solver (New)
+            </button>
+            <button
+              onClick={() => setWorkspaceMode('1d')}
+              className="px-3 py-1.5 text-xs font-mono font-semibold"
+              style={{
+                backgroundColor: workspaceMode === '1d' ? 'var(--accent)' : 'var(--card)',
+                color: workspaceMode === '1d' ? '#FFFFFF' : 'var(--text)'
+              }}
+            >
+              1D FEA Baseline
+            </button>
+          </div>
+          {workspaceMode === '1d' && (
+            <>
+              <button
+                onClick={handleExportCSV}
+                className="px-3 py-1.5 rounded-[4px] border text-xs font-semibold flex items-center transition-none"
+                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text)' }}
+              >
+                <Download className="w-3.5 h-3.5 mr-1.5" style={{ color: 'var(--muted)' }} /> Export CSV
+              </button>
+              <button
+                onClick={() => { handleSolve(); handleConvergenceStudy(); }}
+                disabled={loading}
+                className="px-3.5 py-1.5 rounded-[4px] text-xs font-semibold text-white flex items-center disabled:opacity-50 transition-none"
+                style={{ backgroundColor: 'var(--accent)', color: '#FFFFFF' }}
+              >
+                <Play className="w-3.5 h-3.5 mr-1.5 fill-current" /> Run FEA Solve
+              </button>
+            </>
+          )}
         </div>
       </div>
+
+      {workspaceMode === '3d' ? (
+        <Thermal3DWorkspace />
+      ) : (
+        <>
 
       {/* Error Alert */}
       {error && !loading && (
@@ -794,6 +827,8 @@ export default function ThermalView() {
           )}
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 }

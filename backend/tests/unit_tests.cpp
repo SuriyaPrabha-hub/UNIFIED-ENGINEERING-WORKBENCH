@@ -235,24 +235,30 @@ void testBackpropagation() {
 }
 
 void test3DMultiSolvers() {
-    std::cout << "\n[TEST] 6. 3D Thermal Multi-Solver Comparison (Cube vs Finned Heat Sink)..." << std::endl;
+    std::cout << "\n[TEST] 6. 3D Thermal Multi-Solver Comparison (Direct, CG, GMRES(30))..." << std::endl;
     auto cube = Thermal3DSolverSuite::compareSolvers("cube", 10);
     assert(cube.solvers.size() == 3);
-    assert(cube.active_dofs > 0);
+    assert(cube.unknowns > 0);
+    assert(cube.max_linearity_departure_C < 0.05);
     for (const auto& s : cube.solvers) {
         assert(!s.skipped);
-        assert(s.iterations >= 1);
+        assert(s.converged);
     }
 
-    auto hs = Thermal3DSolverSuite::compareSolvers("heatsink", 12);
-    assert(hs.solvers.size() == 3);
-    assert(hs.active_dofs > 0);
-    assert(!hs.mid_y_slice.empty());
-    // Verify Krylov PCG outperforms Direct Gaussian on 12x12x12 Heat Sink
-    assert(hs.solvers[2].time_ms <= hs.solvers[0].time_ms);
-    std::cout << "  3D Finned Heat Sink (N=12, DOFs=" << hs.active_dofs << "): Direct="
-              << hs.solvers[0].time_ms << "ms, SOR=" << hs.solvers[1].time_ms
-              << "ms, PCG=" << hs.solvers[2].time_ms << "ms -> PASSED" << std::endl;
+    for (const std::string& geom : {"lblock", "heatsink", "sphere"}) {
+        auto res = Thermal3DSolverSuite::compareSolvers(geom, 10);
+        assert(res.solvers.size() == 3);
+        assert(res.unknowns > 0);
+        assert(res.max_linearity_departure_C > 1.0); // Non-linear 3D behavior
+        assert(res.energy_balance_error < 1e-6);
+        assert(res.solvers[1].converged && res.solvers[1].max_delta_T_vs_direct < 1e-4);
+        assert(res.solvers[2].converged && res.solvers[2].max_delta_T_vs_direct < 1e-4);
+        std::cout << "  " << res.geometry_label << " (unknowns=" << res.unknowns
+                  << ", lin_dep=" << res.max_linearity_departure_C << " C): Direct="
+                  << res.solvers[0].time_ms << "ms, CG=" << res.solvers[1].time_ms
+                  << "ms (" << res.solvers[1].iterations << " it), GMRES=" << res.solvers[2].time_ms
+                  << "ms (" << res.solvers[2].iterations << " it) -> PASSED" << std::endl;
+    }
 }
 
 int main() {

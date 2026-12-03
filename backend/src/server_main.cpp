@@ -109,14 +109,25 @@ int main(int argc, char* argv[]) {
         }
     });
 
-    // 3b. Thermal 3D Solvers - Compare Direct Gaussian, Iterative SOR, Krylov PCG
+    // 3b. Thermal 3D Solvers - Compare Direct Gaussian, Conjugate Gradient (CG), GMRES(30)
     svr.Post("/api/fea/compare-solvers", [](const httplib::Request& req, httplib::Response& res) {
         setCorsHeaders(res);
         try {
             json body = req.body.empty() ? json::object() : json::parse(req.body);
-            std::string geometry = body.value("geometry", "heatsink");
-            int grid_n = body.value("grid_n", 16);
-            auto result = Thermal3DSolverSuite::compareSolvers(geometry, grid_n);
+            Thermal3DRequest treq;
+            treq.geometry = body.value("geometry", "lblock");
+            if (body.contains("stl_content") && body["stl_content"].is_string()) {
+                treq.stl_content = body["stl_content"].get<std::string>();
+            }
+            if (body.contains("k")) treq.k = body["k"].get<double>();
+            if (body.contains("q_dot")) treq.q_dot = body["q_dot"].get<double>();
+            if (body.contains("T_hot")) treq.T_hot = body["T_hot"].get<double>();
+            if (body.contains("T_cold")) treq.T_cold = body["T_cold"].get<double>();
+            if (body.contains("resolution")) treq.resolution = body["resolution"].get<int>();
+            else if (body.contains("grid_n")) treq.resolution = body["grid_n"].get<int>();
+            if (body.contains("tol")) treq.tol = body["tol"].get<double>();
+
+            auto result = Thermal3DSolverSuite::runAnalysis(treq);
             res.set_content(result.toJson().dump(), "application/json");
         } catch (const std::exception& e) {
             res.status = 400;
