@@ -3,6 +3,7 @@ import Sidebar from './components/Sidebar';
 import DashboardView from './views/DashboardView';
 import GeometryView from './views/GeometryView';
 import ThermalView from './views/ThermalView';
+import Thermal3DWorkspace from './components/Thermal3DWorkspace';
 import PerformanceView from './views/PerformanceView';
 import HardwareView from './views/HardwareView';
 import NeuralNetView from './views/NeuralNetView';
@@ -36,6 +37,20 @@ export default function App() {
         return <DashboardView setActiveTab={setActiveTab} serverStatus={serverStatus} />;
       case 'geometry':
         return <GeometryView />;
+      case 'thermal3d':
+        return (
+          <div className="space-y-4">
+            <div>
+              <h2 className="text-base font-bold tracking-tight" style={{ color: 'var(--text)' }}>
+                3D Thermal Model &amp; Multi-Solver Workspace
+              </h2>
+              <p className="text-xs" style={{ color: 'var(--muted)' }}>
+                Dedicated 3D STL mesh preview, ray-cast voxelization, and Direct / Conjugate Gradient (CG) / GMRES(30) thermal comparison.
+              </p>
+            </div>
+            <Thermal3DWorkspace />
+          </div>
+        );
       case 'thermal':
         return <ThermalView />;
       case 'performance':
