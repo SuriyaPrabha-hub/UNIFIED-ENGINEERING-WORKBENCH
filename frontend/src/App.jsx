@@ -48,7 +48,21 @@ export default function App() {
                 Dedicated 3D STL mesh preview, ray-cast voxelization, and Direct / Conjugate Gradient (CG) / GMRES(30) thermal comparison.
               </p>
             </div>
-            <Thermal3DWorkspace />
+            <Thermal3DWorkspace initialStep="preview" />
+          </div>
+        );
+      case 'solver_comparison':
+        return (
+          <div className="space-y-4">
+            <div>
+              <h2 className="text-base font-bold tracking-tight" style={{ color: 'var(--text)' }}>
+                Solver Comparison — Direct vs. Conjugate Gradient vs. GMRES(30)
+              </h2>
+              <p className="text-xs" style={{ color: 'var(--muted)' }}>
+                Side-by-side execution time, working memory, residual convergence, and accuracy ΔT vs Direct on the same voxelized 3D mesh.
+              </p>
+            </div>
+            <Thermal3DWorkspace initialStep="comparison" />
           </div>
         );
       case 'thermal':

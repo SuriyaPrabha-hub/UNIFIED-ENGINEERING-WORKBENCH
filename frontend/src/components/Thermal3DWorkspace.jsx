@@ -271,8 +271,11 @@ function Voxel3DViewer({ voxels, solverField, tMin, tMax, sizeMm }) {
   );
 }
 
-export default function Thermal3DWorkspace() {
-  const [step, setStep] = useState('preview'); // 'configure' | 'preview' | 'results' | 'comparison' | 'history'
+export default function Thermal3DWorkspace({ initialStep = 'preview' }) {
+  const [step, setStep] = useState(initialStep); // 'configure' | 'preview' | 'results' | 'comparison' | 'history'
+  useEffect(() => {
+    setStep(initialStep);
+  }, [initialStep]);
   const [geometry, setGeometry] = useState('sphere');
   const [customStlName, setCustomStlName] = useState('');
   const [stlContent, setStlContent] = useState('');
