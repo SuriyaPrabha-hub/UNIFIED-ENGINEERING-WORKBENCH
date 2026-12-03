@@ -37,32 +37,18 @@ export default function App() {
         return <DashboardView setActiveTab={setActiveTab} serverStatus={serverStatus} />;
       case 'geometry':
         return <GeometryView />;
-      case 'thermal3d':
+      case 'thermal_upload':
         return (
           <div className="space-y-4">
             <div>
               <h2 className="text-base font-bold tracking-tight" style={{ color: 'var(--text)' }}>
-                3D Thermal Model &amp; Multi-Solver Workspace
+                3D Model Upload &amp; Simulation Setup
               </h2>
               <p className="text-xs" style={{ color: 'var(--muted)' }}>
-                Dedicated 3D STL mesh preview, ray-cast voxelization, and Direct / Conjugate Gradient (CG) / GMRES(30) thermal comparison.
+                Upload custom ASCII STL models or select built-in assignment geometries for ray-cast voxelization.
               </p>
             </div>
-            <Thermal3DWorkspace initialStep="preview" />
-          </div>
-        );
-      case 'solver_comparison':
-        return (
-          <div className="space-y-4">
-            <div>
-              <h2 className="text-base font-bold tracking-tight" style={{ color: 'var(--text)' }}>
-                Solver Comparison — Direct vs. Conjugate Gradient vs. GMRES(30)
-              </h2>
-              <p className="text-xs" style={{ color: 'var(--muted)' }}>
-                Side-by-side execution time, working memory, residual convergence, and accuracy ΔT vs Direct on the same voxelized 3D mesh.
-              </p>
-            </div>
-            <Thermal3DWorkspace initialStep="comparison" />
+            <Thermal3DWorkspace initialStep="configure" />
           </div>
         );
       case 'thermal':

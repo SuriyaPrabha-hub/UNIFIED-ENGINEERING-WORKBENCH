@@ -12,9 +12,8 @@ export default function Sidebar({ activeTab, setActiveTab, serverOnline }) {
   const menuItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'geometry', label: 'Geometry Viewer', icon: Box, sub: 'ASCII STL & ANSYS CSV' },
-    { id: 'thermal3d', label: '3D Thermal Model', icon: Flame, sub: 'STL Mesh & Preview' },
-    { id: 'solver_comparison', label: 'Solver Comparison', icon: Cpu, sub: 'Direct, CG & GMRES(30)' },
-    { id: 'thermal', label: 'Thermal Analysis', icon: Flame, sub: '3D & 1D FEA Suite' },
+    { id: 'thermal_upload', label: '3D Model Upload', icon: Box, sub: 'STL Upload & Setup' },
+    { id: 'thermal', label: '3D Thermal Analysis', icon: Flame, sub: 'Direct, CG & GMRES(30)' },
     { id: 'performance', label: 'Performance Lab', icon: Cpu, sub: 'Multicore Benchmarking' },
     { id: 'hardware', label: 'Hardware Integration', icon: CircuitBoard, sub: 'MCU / FPGA / JTAG' },
     { id: 'neural', label: 'Neural Network', icon: BrainCircuit, sub: 'Backprop & FD Check' },
