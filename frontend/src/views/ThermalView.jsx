@@ -143,10 +143,12 @@ export default function ThermalView() {
             className="text-base font-bold tracking-tight flex items-center"
             style={{ color: 'var(--text)' }}
           >
-            <Flame className="w-4 h-4 mr-2" style={{ color: 'var(--accent)' }} /> 1D Mechanical Thermal FEA Solver
+            <Flame className="w-4 h-4 mr-2" style={{ color: 'var(--accent)' }} /> {workspaceMode === '3d' ? '3D Multi-Solver Thermal Analysis' : '1D Mechanical Thermal FEA Solver'}
           </h2>
           <p className="text-xs" style={{ color: 'var(--muted)' }}>
-            Steady-state Galerkin linear finite element formulation with volumetric heat generation &amp; exact analytical verification.
+            {workspaceMode === '3d'
+              ? 'STL ray-cast voxelization & 3D FVM conduction comparing Direct (Gaussian LU), Conjugate Gradient (CG), and GMRES(30).'
+              : 'Steady-state Galerkin linear finite element formulation with volumetric heat generation & exact analytical verification.'}
           </p>
         </div>
 

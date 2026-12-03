@@ -12,7 +12,7 @@ export default function Sidebar({ activeTab, setActiveTab, serverOnline }) {
   const menuItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'geometry', label: 'Geometry Viewer', icon: Box, sub: 'ASCII STL & ANSYS CSV' },
-    { id: 'thermal', label: 'Thermal Analysis', icon: Flame, sub: '1D FEA & Convergence' },
+    { id: 'thermal', label: 'Thermal Analysis', icon: Flame, sub: '3D Multi-Solver & STL' },
     { id: 'performance', label: 'Performance Lab', icon: Cpu, sub: 'Multicore Benchmarking' },
     { id: 'hardware', label: 'Hardware Integration', icon: CircuitBoard, sub: 'MCU / FPGA / JTAG' },
     { id: 'neural', label: 'Neural Network', icon: BrainCircuit, sub: 'Backprop & FD Check' },

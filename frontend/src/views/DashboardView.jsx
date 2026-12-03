@@ -36,8 +36,8 @@ export default function DashboardView({ setActiveTab, serverStatus }) {
               className="mt-1 text-xs leading-relaxed"
               style={{ color: 'var(--muted)' }}
             >
-              Multi-domain engineering platform integrating C++17 1D thermal finite-element analysis, 
-              ASCII STL &amp; ANSYS CSV visualization, multicore parallel benchmarking, embedded hardware telemetry simulation, 
+              Multi-domain engineering platform integrating C++17 3D multi-solver thermal analysis (Direct, CG, GMRES(30)), 
+              STL ray-cast voxelization &amp; ANSYS CSV visualization, multicore parallel benchmarking, embedded hardware telemetry simulation, 
               and central finite-difference gradient verification.
             </p>
           </div>
@@ -137,13 +137,13 @@ export default function DashboardView({ setActiveTab, serverStatus }) {
                 className="font-semibold text-xs"
                 style={{ color: 'var(--text)' }}
               >
-                1D Thermal Finite Element Analysis
+                3D Multi-Solver Thermal Analysis
               </h3>
               <p 
                 className="text-[11px] mt-1.5 leading-relaxed"
                 style={{ color: 'var(--muted)' }}
               >
-                Uniform rod heat conduction with internal generation. Solves N=10, 20, 40, 80 elements with Gaussian elimination, exact analytical solution comparison, and midpoint convergence verification.
+                STL ray-cast voxelization (Cube, L-block, 3-fin heat sink, Sphere) solved via Direct Gaussian LU, matrix-free Conjugate Gradient (CG), and restarted GMRES(30) with energy balance &amp; 3D thermal visualization.
               </p>
             </div>
             <div 
