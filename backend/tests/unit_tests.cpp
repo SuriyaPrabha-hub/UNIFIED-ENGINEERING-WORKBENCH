@@ -4,6 +4,7 @@
 #include <vector>
 #include <string>
 #include "thermal_fea.hpp"
+#include "thermal_3d_solvers.hpp"
 #include "geometry_parser.hpp"
 #include "performance_benchmark.hpp"
 #include "hardware_mock.hpp"
@@ -233,6 +234,27 @@ void testBackpropagation() {
               << ", Target=2.0) -> PASSED" << std::endl;
 }
 
+void test3DMultiSolvers() {
+    std::cout << "\n[TEST] 6. 3D Thermal Multi-Solver Comparison (Cube vs Finned Heat Sink)..." << std::endl;
+    auto cube = Thermal3DSolverSuite::compareSolvers("cube", 10);
+    assert(cube.solvers.size() == 3);
+    assert(cube.active_dofs > 0);
+    for (const auto& s : cube.solvers) {
+        assert(!s.skipped);
+        assert(s.iterations >= 1);
+    }
+
+    auto hs = Thermal3DSolverSuite::compareSolvers("heatsink", 12);
+    assert(hs.solvers.size() == 3);
+    assert(hs.active_dofs > 0);
+    assert(!hs.mid_y_slice.empty());
+    // Verify Krylov PCG outperforms Direct Gaussian on 12x12x12 Heat Sink
+    assert(hs.solvers[2].time_ms <= hs.solvers[0].time_ms);
+    std::cout << "  3D Finned Heat Sink (N=12, DOFs=" << hs.active_dofs << "): Direct="
+              << hs.solvers[0].time_ms << "ms, SOR=" << hs.solvers[1].time_ms
+              << "ms, PCG=" << hs.solvers[2].time_ms << "ms -> PASSED" << std::endl;
+}
+
 int main() {
     std::cout << "========================================================\n";
     std::cout << "  UNIFIED ENGINEERING WORKBENCH - C++ VERIFICATION SUITE \n";
@@ -244,6 +266,7 @@ int main() {
         testPerformanceBenchmark();
         testHardwareMock();
         testBackpropagation();
+        test3DMultiSolvers();
 
         std::cout << "\n========================================================\n";
         std::cout << "  ALL C++ NUMERICAL & SYSTEM TESTS PASSED SUCCESSFULLY!  \n";

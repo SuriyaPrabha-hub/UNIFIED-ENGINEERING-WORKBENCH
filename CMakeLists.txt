@@ -20,6 +20,7 @@ include_directories(
 # Core library sources
 set(CORE_SOURCES
     backend/src/thermal_fea.cpp
+    backend/src/thermal_3d_solvers.cpp
     backend/src/geometry_parser.cpp
     backend/src/performance_benchmark.cpp
     backend/src/hardware_mock.cpp

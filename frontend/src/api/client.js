@@ -55,6 +55,11 @@ export const api = {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(params)
   }),
+  compare3DSolvers: (params = { geometry: 'heatsink', grid_n: 16 }) => request('/fea/compare-solvers', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params)
+  }),
   exportFEACsv: async (params) => {
     const res = await fetch(`${BASE_URL}/fea/export-csv`, {
       method: 'POST',

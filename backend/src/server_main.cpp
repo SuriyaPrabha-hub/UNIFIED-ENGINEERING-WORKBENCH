@@ -8,6 +8,7 @@
 #include "httplib.h"
 #include "json.hpp"
 #include "thermal_fea.hpp"
+#include "thermal_3d_solvers.hpp"
 #include "geometry_parser.hpp"
 #include "performance_benchmark.hpp"
 #include "hardware_mock.hpp"
@@ -105,6 +106,21 @@ int main(int argc, char* argv[]) {
             err["error"] = e.what();
             res.status = 400;
             res.set_content(err.dump(), "application/json");
+        }
+    });
+
+    // 3b. Thermal 3D Solvers - Compare Direct Gaussian, Iterative SOR, Krylov PCG
+    svr.Post("/api/fea/compare-solvers", [](const httplib::Request& req, httplib::Response& res) {
+        setCorsHeaders(res);
+        try {
+            json body = req.body.empty() ? json::object() : json::parse(req.body);
+            std::string geometry = body.value("geometry", "heatsink");
+            int grid_n = body.value("grid_n", 16);
+            auto result = Thermal3DSolverSuite::compareSolvers(geometry, grid_n);
+            res.set_content(result.toJson().dump(), "application/json");
+        } catch (const std::exception& e) {
+            res.status = 400;
+            res.set_content(json({{"error", e.what()}}).dump(), "application/json");
         }
     });
 

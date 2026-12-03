@@ -36,12 +36,31 @@ export default function ThermalView() {
   const [error, setError] = useState(null);
   const [solution, setSolution] = useState(null);
   const [convergenceData, setConvergenceData] = useState(null);
-  const [activeSubTab, setActiveSubTab] = useState('solution');
+  const [activeSubTab, setActiveSubTab] = useState('3d_solvers');
+
+  // 3D Multi-Solver Benchmark State
+  const [solver3DGeometry, setSolver3DGeometry] = useState('heatsink');
+  const [solver3DGridN, setSolver3DGridN] = useState(16);
+  const [solver3DData, setSolver3DData] = useState(null);
+  const [solver3DLoading, setSolver3DLoading] = useState(false);
 
   useEffect(() => {
     handleSolve();
     handleConvergenceStudy();
+    handleRun3DSolvers('heatsink', 16);
   }, []);
+
+  const handleRun3DSolvers = async (geom = solver3DGeometry, gridN = solver3DGridN) => {
+    setSolver3DLoading(true);
+    try {
+      const res = await api.compare3DSolvers({ geometry: geom, grid_n: gridN });
+      setSolver3DData(res);
+    } catch (err) {
+      setError(`3D Solver Benchmark Failed: ${err.message}`);
+    } finally {
+      setSolver3DLoading(false);
+    }
+  };
 
   const handleSolve = async () => {
     setLoading(true);
@@ -318,7 +337,17 @@ export default function ThermalView() {
         {/* Right Col: Visualizations & Study */}
         <div className="lg:col-span-3 space-y-4">
           {/* Sub-tabs with accent indicator on active tab */}
-          <div className="flex items-center space-x-1 border-b pb-1" style={{ borderColor: 'var(--border)' }}>
+          <div className="flex flex-wrap items-center gap-1 border-b pb-1" style={{ borderColor: 'var(--border)' }}>
+            <button
+              onClick={() => setActiveSubTab('3d_solvers')}
+              className="px-3 py-1.5 text-xs font-semibold rounded-[4px] transition-none"
+              style={{
+                borderBottom: activeSubTab === '3d_solvers' ? '2px solid var(--accent)' : '2px solid transparent',
+                color: activeSubTab === '3d_solvers' ? 'var(--accent)' : 'var(--muted)'
+              }}
+            >
+              3D Multi-Solver Benchmark (Cube vs. Finned Heat Sink)
+            </button>
             <button
               onClick={() => setActiveSubTab('solution')}
               className="px-3 py-1.5 text-xs font-semibold rounded-[4px] transition-none"
@@ -350,6 +379,174 @@ export default function ThermalView() {
               Nodal &amp; Midpoint Data Table
             </button>
           </div>
+
+          {/* Sub-tab 0: 3D Multi-Solver Benchmark */}
+          {activeSubTab === '3d_solvers' && (
+            <div
+              className="border rounded-[4px] p-4 space-y-4"
+              style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+            >
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 pb-2 border-b" style={{ borderColor: 'var(--border)' }}>
+                <div>
+                  <h3 className="text-xs font-bold uppercase tracking-wider font-mono" style={{ color: 'var(--text)' }}>
+                    3D Steady-State Thermal Solver Comparison (Direct vs. SOR vs. Krylov PCG)
+                  </h3>
+                  <p className="text-[11px]" style={{ color: 'var(--muted)' }}>
+                    Compares Direct Gaussian Elimination, Iterative SOR (&omega;=1.65), and Jacobi-PCG on Simple Cube vs. Complex Finned Heat Sink.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    value={solver3DGeometry}
+                    onChange={(e) => {
+                      setSolver3DGeometry(e.target.value);
+                      handleRun3DSolvers(e.target.value, solver3DGridN);
+                    }}
+                    className="border rounded-[4px] px-2 py-1 text-xs font-mono"
+                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                  >
+                    <option value="heatsink">Complex 3D Finned Heat Sink</option>
+                    <option value="cube">Baseline Simple 3D Cube</option>
+                  </select>
+                  <select
+                    value={solver3DGridN}
+                    onChange={(e) => {
+                      const n = parseInt(e.target.value, 10);
+                      setSolver3DGridN(n);
+                      handleRun3DSolvers(solver3DGeometry, n);
+                    }}
+                    className="border rounded-[4px] px-2 py-1 text-xs font-mono"
+                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                  >
+                    {[8, 12, 16, 20, 26].map((n) => (
+                      <option key={n} value={n}>Grid {n}x{n}x{n}</option>
+                    ))}
+                  </select>
+                  <button
+                    onClick={() => handleRun3DSolvers(solver3DGeometry, solver3DGridN)}
+                    disabled={solver3DLoading}
+                    className="px-3 py-1 rounded-[4px] text-xs font-semibold text-white"
+                    style={{ backgroundColor: 'var(--accent)' }}
+                  >
+                    {solver3DLoading ? 'Solving...' : 'Run 3 Solvers'}
+                  </button>
+                </div>
+              </div>
+
+              {solver3DLoading ? (
+                <div className="h-64 flex items-center justify-center">
+                  <LoadingSpinner text="Running Direct Gaussian, SOR & Krylov PCG in C++17..." />
+                </div>
+              ) : solver3DData && (
+                <>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    {solver3DData.solvers.map((s) => (
+                      <div
+                        key={s.solver_name}
+                        className="p-3 rounded-[4px] border text-xs font-mono space-y-1"
+                        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                      >
+                        <div className="font-bold text-[11px] uppercase" style={{ color: s.solver_name === 'Krylov_PCG' ? 'var(--ok)' : 'var(--text)' }}>
+                          {s.solver_name.replace('_', ' ')}
+                        </div>
+                        <div className="flex justify-between">
+                          <span style={{ color: 'var(--muted)' }}>Time:</span>
+                          <span className="font-bold">{s.skipped ? 'SKIPPED (OOM Guard)' : `${s.time_ms.toFixed(2)} ms`}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span style={{ color: 'var(--muted)' }}>Iterations:</span>
+                          <span>{s.skipped ? '-' : s.iterations}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span style={{ color: 'var(--muted)' }}>Memory:</span>
+                          <span>{s.memory_mb.toFixed(2)} MB</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span style={{ color: 'var(--muted)' }}>DOFs:</span>
+                          <span>{solver3DData.active_dofs}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Convergence + Thermal Slice */}
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2">
+                    <div className="border rounded-[4px] p-3" style={{ borderColor: 'var(--border)' }}>
+                      <div className="text-[11px] font-bold font-mono mb-2" style={{ color: 'var(--text)' }}>
+                        Iterative Convergence (Relative Residual vs. Step x10)
+                      </div>
+                      <div className="h-56 w-full">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <LineChart
+                            data={(() => {
+                              const sor = solver3DData.solvers.find((s) => s.solver_name === 'Iterative_SOR')?.residual_history || [];
+                              const pcg = solver3DData.solvers.find((s) => s.solver_name === 'Krylov_PCG')?.residual_history || [];
+                              const len = Math.max(sor.length, pcg.length);
+                              const rows = [];
+                              for (let i = 0; i < len; i++) {
+                                rows.push({
+                                  step: i === 0 ? 1 : i * 10,
+                                  SOR: sor[i] ? Number(Math.log10(sor[i]).toFixed(2)) : null,
+                                  PCG: pcg[i] ? Number(Math.log10(pcg[i]).toFixed(2)) : null
+                                });
+                              }
+                              return rows;
+                            })()}
+                            margin={{ top: 5, right: 15, left: 0, bottom: 15 }}
+                          >
+                            <CartesianGrid strokeDasharray="3 3" stroke="#D5D9DE" />
+                            <XAxis dataKey="step" stroke="#5F6B76" tick={{ fontSize: 10 }} label={{ value: 'Iterations', position: 'insideBottom', offset: -8, fontSize: 10 }} />
+                            <YAxis stroke="#5F6B76" tick={{ fontSize: 10 }} label={{ value: 'log10(Residual)', angle: -90, position: 'insideLeft', fontSize: 10 }} />
+                            <Tooltip />
+                            <Legend verticalAlign="top" wrapperStyle={{ fontSize: '10px' }} />
+                            <Line type="monotone" dataKey="SOR" name="Iterative SOR" stroke="#d97706" strokeWidth={2} dot={false} />
+                            <Line type="monotone" dataKey="PCG" name="Krylov PCG" stroke="#0284c7" strokeWidth={2} dot={false} />
+                          </LineChart>
+                        </ResponsiveContainer>
+                      </div>
+                    </div>
+
+                    <div className="border rounded-[4px] p-3 flex flex-col justify-between" style={{ borderColor: 'var(--border)' }}>
+                      <div className="text-[11px] font-bold font-mono mb-2" style={{ color: 'var(--text)' }}>
+                        Mid-Y Thermal Field Cross-Section ({solver3DData.geometry_type === 'heatsink' ? 'Finned Heat Sink' : 'Simple Cube'})
+                      </div>
+                      <div
+                        className="w-full aspect-square max-h-56 mx-auto grid border"
+                        style={{
+                          gridTemplateColumns: `repeat(${solver3DData.grid_n}, minmax(0, 1fr))`,
+                          borderColor: 'var(--border)'
+                        }}
+                      >
+                        {[...solver3DData.mid_y_slice].reverse().flatMap((row, rIdx) =>
+                          row.map((temp, cIdx) => {
+                            if (temp < 0) {
+                              return <div key={`${rIdx}-${cIdx}`} title="Air / Cooling Channel Cutout" style={{ backgroundColor: '#e2e8f0' }} />;
+                            }
+                            const ratio = Math.max(0, Math.min(1, (temp - 25) / 85));
+                            const r = Math.round(255 * Math.min(1, ratio * 1.6));
+                            const g = Math.round(255 * Math.max(0, 1 - Math.abs(ratio - 0.5) * 2) * 0.7);
+                            const b = Math.round(255 * (1 - ratio));
+                            return (
+                              <div
+                                key={`${rIdx}-${cIdx}`}
+                                title={`T = ${temp.toFixed(1)} °C`}
+                                style={{ backgroundColor: `rgb(${r},${g},${b})` }}
+                              />
+                            );
+                          })
+                        )}
+                      </div>
+                      <div className="flex justify-between text-[10px] font-mono mt-1" style={{ color: 'var(--muted)' }}>
+                        <span>25°C (Cooled Fin Tips)</span>
+                        <span>Grey = Air / Channel</span>
+                        <span>110°C (Die Hotspot)</span>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
 
           {/* Sub-tab 1: Temperature Curve */}
           {activeSubTab === 'solution' && (

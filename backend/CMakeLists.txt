@@ -8,6 +8,7 @@ include_directories(${CMAKE_CURRENT_SOURCE_DIR}/include)
 
 set(CORE_SOURCES
     src/thermal_fea.cpp
+    src/thermal_3d_solvers.cpp
     src/geometry_parser.cpp
     src/performance_benchmark.cpp
     src/hardware_mock.cpp
