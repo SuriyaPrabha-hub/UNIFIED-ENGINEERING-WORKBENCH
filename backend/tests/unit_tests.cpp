@@ -245,7 +245,7 @@ void test3DMultiSolvers() {
         assert(s.converged);
     }
 
-    for (const std::string& geom : {"lblock", "heatsink", "sphere"}) {
+    for (const std::string& geom : {"u_heatsink", "complex_l", "lblock", "heatsink", "sphere"}) {
         auto res = Thermal3DSolverSuite::compareSolvers(geom, 10);
         assert(res.solvers.size() == 3);
         assert(res.unknowns > 0);

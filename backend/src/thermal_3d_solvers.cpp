@@ -125,6 +125,43 @@ static std::vector<Tri3d> buildHeatSinkSTL() {
     return tris; // 48 triangles
 }
 
+// U-shaped heat sink with multiple internal cooling fins: 40x40x36 mm
+// Bottom U-base spans [0,40]x[0,40]x[0,8]; cantilevered U side walls [0,34] in X
+// funnel heat down into the cold mount while 4 internal transverse fins create multi-branch lag.
+static std::vector<Tri3d> buildUHeatSinkSTL() {
+    std::vector<Tri3d> tris;
+    // Bottom U-base plate: X [0,40], Y [0,40], Z [0,8]
+    appendBoxTriangles(tris, 0.0, 40.0, 0.0, 40.0, 0.0, 8.0);
+    // Left U-wall: X [0,34], Y [0,7], Z [8,36]
+    appendBoxTriangles(tris, 0.0, 34.0, 0.0, 7.0, 8.0, 36.0);
+    // Right U-wall: X [0,34], Y [33,40], Z [8,36]
+    appendBoxTriangles(tris, 0.0, 34.0, 33.0, 40.0, 8.0, 36.0);
+    // 4 internal cooling fins spanning the U-channel (separated in X, zero shared X-faces)
+    double fin_x[4][2] = {{5.0, 9.0}, {13.0, 17.0}, {21.0, 25.0}, {29.0, 33.0}};
+    for (int f = 0; f < 4; ++f) {
+        appendBoxTriangles(tris, fin_x[f][0], fin_x[f][1], 7.0, 33.0, 8.0, 28.0);
+    }
+    return tris; // 84 triangles
+}
+
+// Complex L-shaped thermal component: 40x40x34 mm stepped elbow + upper rib & cooling fins
+static std::vector<Tri3d> buildComplexLBlockSTL() {
+    std::vector<Tri3d> tris;
+    // Main horizontal L-arm: X [0,40], Y [0,16], Z [0,14]
+    appendBoxTriangles(tris, 0.0, 40.0, 0.0, 16.0, 0.0, 14.0);
+    // Tall vertical L-leg: X [0,16], Y [16,40], Z [0,26]
+    appendBoxTriangles(tris, 0.0, 16.0, 16.0, 40.0, 0.0, 26.0);
+    // Upper thermal boss on L-leg: X [0,12], Y [20,36], Z [26,34]
+    appendBoxTriangles(tris, 0.0, 12.0, 20.0, 36.0, 26.0, 34.0);
+    // 3 cooling ribs/fins on horizontal L-arm (separated along X, zero shared X-faces)
+    double rib_x[3][2] = {{4.0, 10.0}, {16.0, 22.0}, {28.0, 34.0}};
+    double rib_z_top[3] = {30.0, 28.0, 24.0};
+    for (int f = 0; f < 3; ++f) {
+        appendBoxTriangles(tris, rib_x[f][0], rib_x[f][1], 0.0, 16.0, 14.0, rib_z_top[f]);
+    }
+    return tris; // 72 triangles
+}
+
 // UV Sphere: radius 20 mm centered at (20, 20, 20)
 static std::vector<Tri3d> buildSphereSTL() {
     std::vector<Tri3d> tris;
@@ -642,6 +679,12 @@ Solver3DComparisonResult Thermal3DSolverSuite::runAnalysis(const Thermal3DReques
     } else if (gtype == "cube") {
         label = "Cube (baseline)";
         tris = buildCubeSTL();
+    } else if (gtype == "u_heatsink") {
+        label = "U-shaped heat sink (multi-fin)";
+        tris = buildUHeatSinkSTL();
+    } else if (gtype == "complex_l") {
+        label = "Complex L-shaped thermal component";
+        tris = buildComplexLBlockSTL();
     } else if (gtype == "heatsink") {
         label = "3-fin heat sink";
         tris = buildHeatSinkSTL();

@@ -276,7 +276,7 @@ export default function Thermal3DWorkspace({ initialStep = 'preview' }) {
   useEffect(() => {
     setStep(initialStep);
   }, [initialStep]);
-  const [geometry, setGeometry] = useState('sphere');
+  const [geometry, setGeometry] = useState('u_heatsink');
   const [customStlName, setCustomStlName] = useState('');
   const [stlContent, setStlContent] = useState('');
   const [params, setParams] = useState({
@@ -301,7 +301,7 @@ export default function Thermal3DWorkspace({ initialStep = 'preview' }) {
   });
 
   useEffect(() => {
-    runAnalysis('sphere', params);
+    runAnalysis('u_heatsink', params);
   }, []);
 
   const runAnalysis = async (geom = geometry, cfg = params, customStl = stlContent) => {
@@ -405,10 +405,12 @@ export default function Thermal3DWorkspace({ initialStep = 'preview' }) {
             className="border rounded-[4px] px-2.5 py-1.5 text-xs font-mono"
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text)' }}
           >
+            <option value="u_heatsink">U-Shaped Heat Sink (Multi-Fin)</option>
+            <option value="complex_l">Complex L-Shaped Component</option>
             <option value="cube">Cube (baseline)</option>
-            <option value="lblock">L-shaped block</option>
-            <option value="heatsink">3-fin heat sink</option>
             <option value="sphere">Sphere</option>
+            <option value="lblock">Simple L-shaped block</option>
+            <option value="heatsink">3-fin heat sink</option>
             {customStlName && <option value="custom">{customStlName}</option>}
           </select>
           <button
@@ -438,9 +440,9 @@ export default function Thermal3DWorkspace({ initialStep = 'preview' }) {
             </h3>
             <div className="grid grid-cols-1 gap-2">
               {[
+                { id: 'u_heatsink', title: 'U-Shaped Heat Sink (Multi-Fin)', desc: '40×40×36 mm • 84 triangles • U-channel + 4 internal fins' },
+                { id: 'complex_l', title: 'Complex L-Shaped Component', desc: '40×40×34 mm • 72 triangles • Stepped elbow + 3 cooling ribs' },
                 { id: 'cube', title: 'Cube (Baseline)', desc: '40×40×40 mm • 12 triangles • Linear check' },
-                { id: 'lblock', title: 'L-Shaped Block', desc: '40×40×20 mm • 16 mm arm • Corner turn' },
-                { id: 'heatsink', title: '3-Fin Heat Sink', desc: '40×40×28 mm • 48 triangles • Transverse fins' },
                 { id: 'sphere', title: 'Sphere', desc: '40×40×40 mm • 352 triangles • Curved surface' }
               ].map((g) => (
                 <button

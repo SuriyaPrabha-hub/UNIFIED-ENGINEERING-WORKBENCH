@@ -6,7 +6,7 @@
 namespace workbench {
 
 struct Thermal3DRequest {
-    std::string geometry = "lblock"; // "cube", "lblock", "heatsink", "sphere", or "custom"
+    std::string geometry = "u_heatsink"; // "cube", "u_heatsink", "complex_l", "lblock", "heatsink", "sphere", or "custom"
     std::string stl_content;         // optional ASCII or Binary STL payload when geometry == "custom"
     double k = 205.0;                // W/(m*K) Aluminium 6061
     double q_dot = 10000.0;          // W/m^3 uniform heat generation
