@@ -55,11 +55,20 @@ export const api = {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(params)
   }),
-  compare3DSolvers: (params = { geometry: 'heatsink', grid_n: 16 }) => request('/fea/compare-solvers', {
+  compare3DSolvers: (params = { geometry: 'u_heatsink', resolution: 10 }) => request('/fea/compare-solvers', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(params)
   }),
+  export3DCsv: async (params) => {
+    const res = await fetch(`${BASE_URL}/fea/export-3d-csv`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(params)
+    });
+    if (!res.ok) throw new Error(`HTTP Error ${res.status}: ${res.statusText}`);
+    return await res.blob();
+  },
   exportFEACsv: async (params) => {
     const res = await fetch(`${BASE_URL}/fea/export-csv`, {
       method: 'POST',

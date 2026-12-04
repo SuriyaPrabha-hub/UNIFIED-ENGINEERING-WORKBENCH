@@ -47,5 +47,12 @@ add_executable(workbench_tests
     backend/tests/unit_tests.cpp
 )
 
+# Real 3D Multi-Solver CSV/JSON Benchmark Exporter
+add_executable(generate_3d_results
+    backend/src/thermal_3d_solvers.cpp
+    backend/src/geometry_parser.cpp
+    backend/tools/generate_3d_results.cpp
+)
+
 enable_testing()
 add_test(NAME AllNumericalAndSystemTests COMMAND workbench_tests)

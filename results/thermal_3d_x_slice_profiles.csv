@@ -1,0 +1,61 @@
+Geometry,Label,X_m,Slice_Avg_Temp_C,Axial_Heat_Flux_qx_W_m2
+cube,"Cube (baseline)",-0.018000,100.000000,455395.555556
+cube,"Cube (baseline)",-0.014000,91.114233,455415.555556
+cube,"Cube (baseline)",-0.010000,82.227686,455455.555556
+cube,"Cube (baseline)",-0.006000,73.340358,455495.555556
+cube,"Cube (baseline)",-0.002000,64.452249,455535.555556
+cube,"Cube (baseline)",0.002000,55.563360,455575.555556
+cube,"Cube (baseline)",0.006000,46.673691,455615.555556
+cube,"Cube (baseline)",0.010000,37.783241,455655.555556
+cube,"Cube (baseline)",0.014000,28.892011,455695.555556
+cube,"Cube (baseline)",0.018000,20.000000,455715.555556
+lblock,"L-shaped block",-0.018000,100.000000,199284.726641
+lblock,"L-shaped block",-0.014000,96.111518,199304.726641
+lblock,"L-shaped block",-0.010000,92.222255,199344.726641
+lblock,"L-shaped block",-0.006000,88.332211,604115.731852
+lblock,"L-shaped block",-0.002000,68.647006,753709.276833
+lblock,"L-shaped block",0.002000,58.919166,498571.816603
+lblock,"L-shaped block",0.006000,49.190545,498611.816603
+lblock,"L-shaped block",0.010000,39.461144,498651.816603
+lblock,"L-shaped block",0.014000,29.730962,498691.816603
+lblock,"L-shaped block",0.018000,20.000000,498711.816603
+complex_l,"Complex L-shaped thermal component",-0.018000,100.000000,164040.036316
+complex_l,"Complex L-shaped thermal component",-0.014000,96.799219,132665.676167
+complex_l,"Complex L-shaped thermal component",-0.010000,94.822803,126143.441235
+complex_l,"Complex L-shaped thermal component",-0.006000,91.876548,704296.318273
+complex_l,"Complex L-shaped thermal component",-0.002000,67.338069,777237.962071
+complex_l,"Complex L-shaped thermal component",0.002000,61.545310,454312.223468
+complex_l,"Complex L-shaped thermal component",0.006000,49.608811,598504.097031
+complex_l,"Complex L-shaped thermal component",0.010000,38.189053,465867.298783
+complex_l,"Complex L-shaped thermal component",0.014000,31.428624,466094.481504
+complex_l,"Complex L-shaped thermal component",0.018000,20.000000,585716.966617
+heatsink,"3-fin heat sink",-0.018000,100.000000,470418.088135
+heatsink,"3-fin heat sink",-0.014000,90.821110,470646.116611
+heatsink,"3-fin heat sink",-0.010000,81.633322,470528.088135
+heatsink,"3-fin heat sink",-0.006000,72.459039,537428.442027
+heatsink,"3-fin heat sink",-0.002000,60.660505,369591.439027
+heatsink,"3-fin heat sink",0.002000,58.035958,369593.366331
+heatsink,"3-fin heat sink",0.006000,46.237349,604620.379701
+heatsink,"3-fin heat sink",0.010000,34.441017,369580.752837
+heatsink,"3-fin heat sink",0.014000,31.814686,370051.049070
+heatsink,"3-fin heat sink",0.018000,20.000000,605502.644388
+u_heatsink,"U-shaped heat sink (multi-fin)",-0.018000,100.000000,309116.862398
+u_heatsink,"U-shaped heat sink (multi-fin)",-0.014000,93.968451,308734.814955
+u_heatsink,"U-shaped heat sink (multi-fin)",-0.010000,87.951812,309195.972844
+u_heatsink,"U-shaped heat sink (multi-fin)",-0.006000,81.902267,308839.814955
+u_heatsink,"U-shaped heat sink (multi-fin)",-0.002000,75.899527,308673.474775
+u_heatsink,"U-shaped heat sink (multi-fin)",0.002000,69.856473,308944.814955
+u_heatsink,"U-shaped heat sink (multi-fin)",0.006000,63.843144,304950.518921
+u_heatsink,"U-shaped heat sink (multi-fin)",0.010000,57.955965,309049.814955
+u_heatsink,"U-shaped heat sink (multi-fin)",0.014000,51.782663,972621.602261
+u_heatsink,"U-shaped heat sink (multi-fin)",0.018000,20.000000,1628861.480357
+sphere,"Sphere",-0.018000,100.000000,1161781.688752
+sphere,"Sphere",-0.014000,77.331089,798783.826901
+sphere,"Sphere",-0.010000,68.827948,325574.117253
+sphere,"Sphere",-0.006000,64.625758,189874.177530
+sphere,"Sphere",-0.002000,61.418224,153380.901917
+sphere,"Sphere",0.002000,58.640161,153432.259539
+sphere,"Sphere",0.006000,55.430624,190045.412504
+sphere,"Sphere",0.010000,51.223755,326022.141450
+sphere,"Sphere",0.014000,42.707809,800108.723949
+sphere,"Sphere",0.018000,20.000000,1163775.189162

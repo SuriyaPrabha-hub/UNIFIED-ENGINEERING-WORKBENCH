@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
-  Box, Upload, Play, CheckCircle2, Flame, History, BarChart3, Eye, RotateCcw, ZoomIn, Move
+  Box, Upload, Play, CheckCircle2, Flame, History, BarChart3, Eye, RotateCcw, ZoomIn, Move, Download
 } from 'lucide-react';
 import {
   ResponsiveContainer, LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend
@@ -31,6 +31,43 @@ function parseAsciiStlVertices(stlText) {
     }
   }
   return new Float32Array(verts);
+}
+
+function normalizeStlBufferToAscii(buffer, label = 'custom') {
+  const bytes = new Uint8Array(buffer);
+  const text = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+  // Check if genuinely ASCII STL (no null bytes and contains facet/vertex keywords)
+  const hasNull = bytes.slice(0, Math.min(512, bytes.length)).some((b) => b === 0);
+  if (!hasNull && /^\s*solid/i.test(text) && text.includes('vertex')) {
+    return text;
+  }
+  // Parse Binary STL (80-byte header + uint32 triangle count + N * 50 bytes)
+  if (bytes.byteLength < 84) {
+    throw new Error('Uploaded file is too small to be a valid STL.');
+  }
+  const view = new DataView(buffer);
+  const triCount = view.getUint32(80, true);
+  if (triCount === 0 || 84 + triCount * 50 > bytes.byteLength) {
+    return text; // Fallback to backend parser
+  }
+  const lines = [`solid ${label.replace(/\s+/g, '_')}`];
+  let offset = 84;
+  for (let i = 0; i < triCount; i++) {
+    const nx = view.getFloat32(offset, true);
+    const ny = view.getFloat32(offset + 4, true);
+    const nz = view.getFloat32(offset + 8, true);
+    lines.push(`  facet normal ${nx} ${ny} ${nz}`);
+    lines.push('    outer loop');
+    for (let v = 0; v < 3; v++) {
+      const vo = offset + 12 + v * 12;
+      lines.push(`      vertex ${view.getFloat32(vo, true)} ${view.getFloat32(vo + 4, true)} ${view.getFloat32(vo + 8, true)}`);
+    }
+    lines.push('    endloop');
+    lines.push('  endfacet');
+    offset += 50;
+  }
+  lines.push(`endsolid ${label.replace(/\s+/g, '_')}`);
+  return lines.join('\n');
 }
 
 function ColorBar({ tMin = 20, tMax = 100 }) {
@@ -349,13 +386,48 @@ export default function Thermal3DWorkspace({ initialStep = 'preview' }) {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = (ev) => {
-      const text = typeof ev.target.result === 'string' ? ev.target.result : '';
-      setCustomStlName(file.name);
-      setStlContent(text);
-      setGeometry('custom');
-      runAnalysis('custom', params, text);
+      try {
+        const buf = ev.target.result;
+        const text = typeof buf === 'string' ? buf : normalizeStlBufferToAscii(buf, file.name);
+        setCustomStlName(file.name);
+        setStlContent(text);
+        setGeometry('custom');
+        runAnalysis('custom', params, text);
+      } catch (err) {
+        setError(err.message || 'Failed to parse STL file.');
+      }
     };
-    reader.readAsText(file);
+    reader.readAsArrayBuffer(file);
+  };
+
+  const handleDownloadJson = () => {
+    if (!result) return;
+    const blob = new Blob([JSON.stringify(result, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `thermal_3d_${result.geometry_type || 'result'}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleDownloadCsv = async () => {
+    try {
+      const payload = {
+        geometry,
+        stl_content: geometry === 'custom' ? stlContent : '',
+        ...params
+      };
+      const blob = await api.export3DCsv(payload);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `thermal_3d_${geometry || 'result'}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err.message);
+    }
   };
 
   const steps = [
@@ -443,6 +515,8 @@ export default function Thermal3DWorkspace({ initialStep = 'preview' }) {
                 { id: 'u_heatsink', title: 'U-Shaped Heat Sink (Multi-Fin)', desc: '40×40×36 mm • 84 triangles • U-channel + 4 internal fins' },
                 { id: 'complex_l', title: 'Complex L-Shaped Component', desc: '40×40×34 mm • 72 triangles • Stepped elbow + 3 cooling ribs' },
                 { id: 'cube', title: 'Cube (Baseline)', desc: '40×40×40 mm • 12 triangles • Linear check' },
+                { id: 'heatsink', title: '3-Fin Heat Sink', desc: '40×40×28 mm • 48 triangles • Flat base + 3 fins' },
+                { id: 'lblock', title: 'L-Shaped Block', desc: '40×40×20 mm • 24 triangles • 90° bend' },
                 { id: 'sphere', title: 'Sphere', desc: '40×40×40 mm • 352 triangles • Curved surface' }
               ].map((g) => (
                 <button
@@ -461,7 +535,7 @@ export default function Thermal3DWorkspace({ initialStep = 'preview' }) {
             </div>
             <label className="block border-2 border-dashed rounded-[4px] p-3 text-center cursor-pointer" style={{ borderColor: 'var(--border)' }}>
               <Upload className="w-4 h-4 mx-auto mb-1" style={{ color: 'var(--muted)' }} />
-              <div className="text-xs font-semibold">{customStlName ? `Loaded: ${customStlName}` : 'Upload Custom ASCII STL'}</div>
+              <div className="text-xs font-semibold">{customStlName ? `Loaded: ${customStlName}` : 'Upload Custom ASCII / Binary STL'}</div>
               <div className="text-[10px]" style={{ color: 'var(--muted)' }}>X-axis ray-cast occupancy voxelization</div>
               <input type="file" accept=".stl" className="hidden" onChange={handleFileUpload} />
             </label>
@@ -688,6 +762,28 @@ export default function Thermal3DWorkspace({ initialStep = 'preview' }) {
       {/* STEP 04: SOLVER COMPARISON MATRIX */}
       {step === 'comparison' && result && (
         <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-mono" style={{ color: 'var(--muted)' }}>
+              Shared 3D FVM System ({result.unknowns} unknowns, {result.geometry_label}, tol {params.tol})
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={handleDownloadCsv}
+                className="px-3 py-1.5 rounded-[4px] border text-xs font-mono font-semibold flex items-center gap-1.5"
+                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text)' }}
+              >
+                <Download className="w-3.5 h-3.5" /> Export CSV
+              </button>
+              <button
+                onClick={handleDownloadJson}
+                className="px-3 py-1.5 rounded-[4px] border text-xs font-mono font-semibold flex items-center gap-1.5"
+                style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text)' }}
+              >
+                <Download className="w-3.5 h-3.5" /> Export JSON
+              </button>
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {result.solvers.map((s) => (
               <div key={s.solver_name} className="p-3 rounded-[4px] border font-mono text-xs space-y-1" style={{ backgroundColor: 'var(--card)', borderColor: s.solver_name === 'Conjugate Gradient' ? 'var(--ok)' : 'var(--border)' }}>
@@ -700,20 +796,37 @@ export default function Thermal3DWorkspace({ initialStep = 'preview' }) {
             ))}
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <div className="border rounded-[4px] p-3" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
-              <div className="text-xs font-bold font-mono mb-2">Execution Time (ms) &amp; Working Memory (KB)</div>
+              <div className="text-xs font-bold font-mono mb-2">Execution Time (ms)</div>
               <div className="h-56">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={result.solvers.filter((s) => !s.skipped).map((s) => ({
-                    name: s.solver_name, Time_ms: Number(s.time_ms.toFixed(4)), Memory_KB: Number(s.memory_kb.toFixed(2))
+                    name: s.solver_name === 'Conjugate Gradient' ? 'CG' : s.solver_name,
+                    Time_ms: Number(s.time_ms.toFixed(4))
                   }))}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#D5D9DE" />
                     <XAxis dataKey="name" tick={{ fontSize: 10 }} />
                     <YAxis tick={{ fontSize: 10 }} />
                     <Tooltip />
-                    <Legend wrapperStyle={{ fontSize: '10px' }} />
                     <Bar dataKey="Time_ms" name="Time (ms)" fill="#0284c7" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            <div className="border rounded-[4px] p-3" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
+              <div className="text-xs font-bold font-mono mb-2">Working Memory (KB)</div>
+              <div className="h-56">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={result.solvers.map((s) => ({
+                    name: s.solver_name === 'Conjugate Gradient' ? 'CG' : s.solver_name,
+                    Memory_KB: Number(s.memory_kb.toFixed(2))
+                  }))}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#D5D9DE" />
+                    <XAxis dataKey="name" tick={{ fontSize: 10 }} />
+                    <YAxis tick={{ fontSize: 10 }} />
+                    <Tooltip />
                     <Bar dataKey="Memory_KB" name="Memory (KB)" fill="#10b981" />
                   </BarChart>
                 </ResponsiveContainer>
@@ -721,7 +834,7 @@ export default function Thermal3DWorkspace({ initialStep = 'preview' }) {
             </div>
 
             <div className="border rounded-[4px] p-3" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
-              <div className="text-xs font-bold font-mono mb-2">Convergence History (log10 Relative Residual)</div>
+              <div className="text-xs font-bold font-mono mb-2">Convergence History (log10 Residual)</div>
               <div className="h-56">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={(() => {

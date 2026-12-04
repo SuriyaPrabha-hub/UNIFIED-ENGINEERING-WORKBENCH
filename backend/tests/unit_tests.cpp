@@ -251,13 +251,16 @@ void test3DMultiSolvers() {
         assert(res.unknowns > 0);
         assert(res.max_linearity_departure_C > 1.0); // Non-linear 3D behavior
         assert(res.energy_balance_error < 1e-6);
+        assert(res.solvers[0].memory_kb > res.solvers[1].memory_kb); // DenseDirect > Sparse CG
         assert(res.solvers[1].converged && res.solvers[1].max_delta_T_vs_direct < 1e-4);
         assert(res.solvers[2].converged && res.solvers[2].max_delta_T_vs_direct < 1e-4);
+        assert(!res.toCsv().empty());
         std::cout << "  " << res.geometry_label << " (unknowns=" << res.unknowns
                   << ", lin_dep=" << res.max_linearity_departure_C << " C): Direct="
-                  << res.solvers[0].time_ms << "ms, CG=" << res.solvers[1].time_ms
-                  << "ms (" << res.solvers[1].iterations << " it), GMRES=" << res.solvers[2].time_ms
-                  << "ms (" << res.solvers[2].iterations << " it) -> PASSED" << std::endl;
+                  << res.solvers[0].time_ms << "ms (" << res.solvers[0].memory_kb << " KB), CG="
+                  << res.solvers[1].time_ms << "ms (" << res.solvers[1].memory_kb << " KB, "
+                  << res.solvers[1].iterations << " it), GMRES=" << res.solvers[2].time_ms
+                  << "ms (" << res.solvers[2].memory_kb << " KB, " << res.solvers[2].iterations << " it) -> PASSED" << std::endl;
     }
 }
 

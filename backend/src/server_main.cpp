@@ -110,28 +110,45 @@ int main(int argc, char* argv[]) {
     });
 
     // 3b. Thermal 3D Solvers - Compare Direct Gaussian, Conjugate Gradient (CG), GMRES(30)
-    svr.Post("/api/fea/compare-solvers", [](const httplib::Request& req, httplib::Response& res) {
+    auto parse3DRequest = [](const std::string& raw) -> Thermal3DRequest {
+        json body = raw.empty() ? json::object() : json::parse(raw);
+        Thermal3DRequest treq;
+        treq.geometry = body.value("geometry", "u_heatsink");
+        if (body.contains("stl_content") && body["stl_content"].is_string()) {
+            treq.stl_content = body["stl_content"].get<std::string>();
+        }
+        if (body.contains("k")) treq.k = body["k"].get<double>();
+        if (body.contains("q_dot")) treq.q_dot = body["q_dot"].get<double>();
+        if (body.contains("T_hot")) treq.T_hot = body["T_hot"].get<double>();
+        if (body.contains("T_cold")) treq.T_cold = body["T_cold"].get<double>();
+        if (body.contains("resolution")) treq.resolution = body["resolution"].get<int>();
+        else if (body.contains("grid_n")) treq.resolution = body["grid_n"].get<int>();
+        if (body.contains("tol")) treq.tol = body["tol"].get<double>();
+        return treq;
+    };
+
+    svr.Post("/api/fea/compare-solvers", [parse3DRequest](const httplib::Request& req, httplib::Response& res) {
         setCorsHeaders(res);
         try {
-            json body = req.body.empty() ? json::object() : json::parse(req.body);
-            Thermal3DRequest treq;
-            treq.geometry = body.value("geometry", "lblock");
-            if (body.contains("stl_content") && body["stl_content"].is_string()) {
-                treq.stl_content = body["stl_content"].get<std::string>();
-            }
-            if (body.contains("k")) treq.k = body["k"].get<double>();
-            if (body.contains("q_dot")) treq.q_dot = body["q_dot"].get<double>();
-            if (body.contains("T_hot")) treq.T_hot = body["T_hot"].get<double>();
-            if (body.contains("T_cold")) treq.T_cold = body["T_cold"].get<double>();
-            if (body.contains("resolution")) treq.resolution = body["resolution"].get<int>();
-            else if (body.contains("grid_n")) treq.resolution = body["grid_n"].get<int>();
-            if (body.contains("tol")) treq.tol = body["tol"].get<double>();
-
+            auto treq = parse3DRequest(req.body);
             auto result = Thermal3DSolverSuite::runAnalysis(treq);
             res.set_content(result.toJson().dump(), "application/json");
         } catch (const std::exception& e) {
             res.status = 400;
             res.set_content(json({{"error", e.what()}}).dump(), "application/json");
+        }
+    });
+
+    svr.Post("/api/fea/export-3d-csv", [parse3DRequest](const httplib::Request& req, httplib::Response& res) {
+        setCorsHeaders(res);
+        try {
+            auto treq = parse3DRequest(req.body);
+            auto result = Thermal3DSolverSuite::runAnalysis(treq);
+            res.set_header("Content-Disposition", "attachment; filename=\"thermal_3d_solver_results.csv\"");
+            res.set_content(result.toCsv(), "text/csv");
+        } catch (const std::exception& e) {
+            res.status = 400;
+            res.set_content(std::string("Error: ") + e.what(), "text/plain");
         }
     });
 

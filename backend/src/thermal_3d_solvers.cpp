@@ -66,6 +66,35 @@ nlohmann::json Solver3DComparisonResult::toJson() const {
     };
 }
 
+std::string Solver3DComparisonResult::toCsv() const {
+    std::ostringstream oss;
+    oss << std::fixed << std::setprecision(6);
+    oss << "# 3D Multi-Solver Thermal Comparison Report\n";
+    oss << "# Geometry," << geometry_label << " (" << geometry_type << ")\n";
+    oss << "# Triangles," << triangle_count << ",Dimensions_mm," << size_x_mm << "x" << size_y_mm << "x" << size_z_mm << "\n";
+    oss << "# Grid," << nx << "x" << ny << "x" << nz << ",Occupied_Voxels," << occupied_voxels << ",Unknowns," << unknowns << "\n";
+    oss << "# Min_T_C," << min_T << ",Max_T_C," << max_T << ",Mean_T_C," << mean_T << ",Max_Linearity_Departure_C," << max_linearity_departure_C << "\n";
+    oss << "# Heat_In_W," << heat_in_W << ",Heat_Out_W," << heat_out_W << ",Heat_Gen_W," << heat_generated_W << ",Energy_Balance_Error," << std::scientific << energy_balance_error << "\n\n";
+
+    oss << "Solver,Method,Time_ms,Memory_KB,Iterations,Final_Residual,Max_Delta_T_vs_Direct_C,Converged,Skipped\n";
+    for (const auto& s : solvers) {
+        oss << s.solver_name << ",\"" << s.method << "\","
+            << std::fixed << std::setprecision(6) << s.time_ms << ","
+            << std::setprecision(3) << s.memory_kb << ","
+            << s.iterations << ","
+            << std::scientific << std::setprecision(6) << s.final_residual << ","
+            << s.max_delta_T_vs_direct << ","
+            << (s.converged ? "true" : "false") << ","
+            << (s.skipped ? "true" : "false") << "\n";
+    }
+
+    oss << "\nX_m,Slice_Avg_Temp_C,Axial_Heat_Flux_qx_W_m2\n";
+    for (const auto& sl : x_slices) {
+        oss << std::fixed << std::setprecision(6) << sl.x_m << "," << sl.avg_T_C << "," << sl.qx_W_m2 << "\n";
+    }
+    return oss.str();
+}
+
 namespace {
 
 struct Vec3d {
@@ -433,17 +462,25 @@ static double dotProd(const std::vector<double>& a, const std::vector<double>& b
     return s;
 }
 
+static size_t sparseSystemBytes(const LinearSystem& sys) {
+    return sys.rows.capacity() * sizeof(SparseRow)
+         + sys.b.capacity() * sizeof(double)
+         + sys.x0.capacity() * sizeof(double);
+}
+
 // Solver 1: Direct Dense Gaussian Elimination with Partial Pivoting
 static Solver3DMetrics solveDirect(const LinearSystem& sys, std::vector<double>& T_out) {
     Solver3DMetrics m;
     m.solver_name = "Direct";
-    m.method = "Dense Gaussian elimination (LU)";
+    m.method = "Dense Gaussian elimination with partial pivoting";
     int N = sys.N;
-    m.memory_kb = (static_cast<double>(N) * N + 3.0 * N) * 8.0 / 1024.0;
     m.efficiency_note = "Reference accuracy, O(N^3) time, O(N^2) memory";
 
     if (N > 1200 || N == 0) {
         m.skipped = true;
+        size_t projected_bytes = sparseSystemBytes(sys)
+            + (static_cast<size_t>(N) * N + 2ULL * N) * sizeof(double);
+        m.memory_kb = static_cast<double>(projected_bytes) / 1024.0;
         T_out.clear();
         return m;
     }
@@ -493,6 +530,9 @@ static Solver3DMetrics solveDirect(const LinearSystem& sys, std::vector<double>&
     for (int i = 0; i < N; ++i) rvec[i] = sys.b[i] - Ax[i];
     double bnorm = std::max(1e-30, vecNorm2(sys.b));
 
+    size_t alloc_bytes = sparseSystemBytes(sys)
+        + (A.capacity() + rhs.capacity() + T_out.capacity()) * sizeof(double);
+    m.memory_kb = static_cast<double>(alloc_bytes) / 1024.0;
     m.time_ms = std::chrono::duration<double, std::milli>(t1 - t0).count();
     m.iterations = 0;
     m.final_residual = vecNorm2(rvec) / bnorm;
@@ -507,7 +547,6 @@ static Solver3DMetrics solveCG(const LinearSystem& sys, double tol, std::vector<
     m.solver_name = "Conjugate Gradient";
     m.method = "Iterative SPD Krylov method (matrix-free)";
     int N = sys.N;
-    m.memory_kb = (120.0 * N) / 1024.0;
     m.efficiency_note = "Optimal (fastest + lowest O(N) memory)";
 
     if (N == 0) { m.converged = true; return m; }
@@ -549,10 +588,18 @@ static Solver3DMetrics solveCG(const LinearSystem& sys, double tol, std::vector<
     }
     auto t1 = std::chrono::high_resolution_clock::now();
 
+    // Exact post-solve residual ||b - A*T_out|| / ||b||
+    matVec(sys, T_out, Ap);
+    for (int i = 0; i < N; ++i) r[i] = sys.b[i] - Ap[i];
+    double true_res = vecNorm2(r) / bnorm;
+
+    size_t alloc_bytes = sparseSystemBytes(sys)
+        + (T_out.capacity() + r.capacity() + p.capacity() + Ap.capacity()) * sizeof(double);
+    m.memory_kb = static_cast<double>(alloc_bytes) / 1024.0;
     m.time_ms = std::chrono::duration<double, std::milli>(t1 - t0).count();
     m.iterations = iter;
-    m.final_residual = rel_res;
-    m.converged = (rel_res <= tol);
+    m.final_residual = true_res;
+    m.converged = (true_res <= tol * 10.0 && rel_res <= tol);
     return m;
 }
 
@@ -563,7 +610,6 @@ static Solver3DMetrics solveGMRES(const LinearSystem& sys, double tol, std::vect
     m.solver_name = "GMRES(30)";
     m.method = "Iterative restarted Arnoldi Krylov";
     int N = sys.N;
-    m.memory_kb = (360.0 * N) / 1024.0;
     m.efficiency_note = "Balanced general Krylov solver (nonsymmetric-ready)";
 
     if (N == 0) { m.converged = true; return m; }
@@ -652,10 +698,21 @@ static Solver3DMetrics solveGMRES(const LinearSystem& sys, double tol, std::vect
     }
     auto t1 = std::chrono::high_resolution_clock::now();
 
+    // Exact post-solve residual ||b - A*T_out|| / ||b||
+    matVec(sys, T_out, w);
+    for (int i = 0; i < N; ++i) r[i] = sys.b[i] - w[i];
+    double true_res = vecNorm2(r) / bnorm;
+
+    size_t alloc_bytes = sparseSystemBytes(sys)
+        + (T_out.capacity() + r.capacity() + w.capacity()
+           + cs.capacity() + sn.capacity() + g.capacity() + static_cast<size_t>(restart_m)) * sizeof(double);
+    for (const auto& vrow : V) alloc_bytes += vrow.capacity() * sizeof(double);
+    for (const auto& hrow : H) alloc_bytes += hrow.capacity() * sizeof(double);
+    m.memory_kb = static_cast<double>(alloc_bytes) / 1024.0;
     m.time_ms = std::chrono::duration<double, std::milli>(t1 - t0).count();
     m.iterations = total_iters;
-    m.final_residual = rel_res;
-    m.converged = (rel_res <= tol);
+    m.final_residual = true_res;
+    m.converged = (true_res <= tol * 10.0 && rel_res <= tol);
     return m;
 }
 

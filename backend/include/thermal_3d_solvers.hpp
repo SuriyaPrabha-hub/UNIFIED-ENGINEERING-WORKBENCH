@@ -30,6 +30,7 @@ struct Solver3DMetrics {
     std::vector<double> residual_history;
 
     nlohmann::json toJson() const;
+    std::string toCsv() const;
 };
 
 struct XSliceProfile {
@@ -75,6 +76,7 @@ struct Solver3DComparisonResult {
     std::string generated_stl; // ASCII STL of the geometry for 3D viewer
 
     nlohmann::json toJson() const;
+    std::string toCsv() const;
 };
 
 class Thermal3DSolverSuite {
